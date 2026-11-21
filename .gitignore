@@ -1,0 +1,47 @@
+# ==============================================================================
+# Git Ignore Configuration for Memory Maker Website
+# Protects internal quotation documents, raw logo assets, and system files.
+# ==============================================================================
+
+# Internal Business & Quotation Documents (Keep private!)
+docs/
+*.docx
+*.doc
+*.pdf
+*.xlsx
+*.csv
+
+# Raw/Uncut Design Assets & Logo Workspaces (Source files)
+logo/
+raw-logos/
+*.psd
+*.ai
+
+# Operating System Temporary Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# Code Editor and IDE Configurations
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Environment Variables & Local Credentials
+.env
+.env.local
+.env.*.local
+*.pem
+
+# Log files & caches
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.cache/
