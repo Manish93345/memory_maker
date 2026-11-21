@@ -179,6 +179,7 @@
     navToggle.addEventListener('click', function () {
       const isOpen = mobileMenu.classList.toggle('open');
       navToggle.classList.toggle('active', isOpen);
+      document.body.style.overflow = isOpen ? 'hidden' : '';
     });
 
     // Close mobile menu when clicking any nav link
@@ -187,6 +188,7 @@
       link.addEventListener('click', function () {
         mobileMenu.classList.remove('open');
         navToggle.classList.remove('active');
+        document.body.style.overflow = '';
       });
     });
 
@@ -195,6 +197,7 @@
       if (window.innerWidth >= 900) {
         mobileMenu.classList.remove('open');
         navToggle.classList.remove('active');
+        document.body.style.overflow = '';
       }
     });
   }

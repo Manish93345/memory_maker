@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
   <title>Memory Maker 4K Videography — Wedding, Birthday &amp; Event Quotations 2026</title>
   <meta name="description" content="Cinematic 4K wedding films, candid photography, pre-wedding, engagement, and birthday celebrations by Memory Maker 4K Videography. Transparent 2026 packages & interactive quotation calculator.">
   <meta name="keywords" content="Memory Maker 4K Videography, Wedding Videographer, Candid Photography, Pre-wedding shoot, Birthday photography, Wedding quotation 2026, Dharmendra Kumar Singh">
@@ -51,7 +51,7 @@
           <span>✦</span> Calculate Quote
         </a>
         <a class="btn fill nav-book-btn" href="#book">Book Date</a>
-        <button class="nav-hamburger" id="nav-toggle" aria-label="Toggle navigation menu">
+        <button class="nav-hamburger" id="nav-toggle" aria-label="Toggle navigation menu" type="button">
           <span></span>
           <span></span>
           <span></span>
@@ -65,15 +65,16 @@
     <ul class="mobile-nav-list">
       <li><a href="#services" class="mobile-link">Services &amp; Capabilities</a></li>
       <li><a href="#packages" class="mobile-link">Wedding Packages (2026)</a></li>
-      <li><a href="#compare" class="mobile-link">Package Comparison</a></li>
+      <li><a href="#compare" class="mobile-link">Package Comparison Table</a></li>
       <li><a href="#celebrations" class="mobile-link">Celebrations &amp; Birthdays</a></li>
-      <li><a href="#calculator" class="mobile-link">✦ Interactive Quote Calculator</a></li>
+      <li><a href="#calculator" class="mobile-link">✦ Custom Quote Calculator</a></li>
       <li><a href="#work" class="mobile-link">Selected Work Gallery</a></li>
       <li><a href="#process" class="mobile-link">Our 3-Step Process</a></li>
       <li><a href="#terms" class="mobile-link">Good to Know (Terms)</a></li>
+      <li><a href="#book" class="mobile-link">Book Your Date</a></li>
     </ul>
     <div class="mobile-drawer-actions">
-      <a class="btn fill" href="#calculator" style="width:100%; text-align:center;">✦ Custom Quote Calculator</a>
+      <a class="btn fill mobile-link" href="#calculator" style="width:100%; text-align:center;">✦ Custom Quote Calculator</a>
       <a class="btn whatsapp" href="https://wa.me/917992382506?text=Hello%20Memory%20Maker%2C%20I%20would%20like%20to%20book%20my%20event." target="_blank" rel="noopener" style="width:100%; text-align:center;">💬 Chat on WhatsApp</a>
     </div>
   </div>
@@ -275,6 +276,12 @@
       <div class="wrap">
         <span class="eyebrow rv">Detailed Comparison</span>
         <h2 class="rv">What each package <em>carries.</em></h2>
+        
+        <!-- Mobile Horizontal Swipe Hint -->
+        <div class="swipe-hint rv">
+          <span>👈</span> Swipe table horizontally to compare all packages <span>👉</span>
+        </div>
+
         <div class="scroll rv">
           <table>
             <thead>
@@ -455,7 +462,7 @@
 
               <div>
                 <span class="option-title">3. Your Event Details (Optional)</span>
-                <div style="display: grid; gap: 10px; grid-template-columns: 1fr 1fr;">
+                <div class="calc-form-row">
                   <div>
                     <label for="calc-event-date">Tentative Date</label>
                     <input type="date" id="calc-event-date">
@@ -615,7 +622,7 @@
               <input id="n" required autocomplete="name" placeholder="Full name">
             </div>
             
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-grid-2">
               <div>
                 <label for="t">Event Type</label>
                 <select id="t">
@@ -691,8 +698,8 @@
 
   <!-- Sticky Bottom Contact Bar for Mobile -->
   <nav class="bar" aria-label="Quick mobile contact">
-    <a href="tel:+917992382506">📞 Call Us</a>
-    <a href="https://wa.me/917992382506?text=Hello%20Memory%20Maker%2C%20I%20would%20like%20to%20book%20my%20event." target="_blank" rel="noopener">💬 WhatsApp</a>
+    <a href="tel:+917992382506" class="bar-call">📞 Call Now</a>
+    <a href="https://wa.me/917992382506?text=Hello%20Memory%20Maker%2C%20I%20would%20like%20to%20book%20my%20event." target="_blank" rel="noopener" class="bar-wa">💬 WhatsApp Chat</a>
   </nav>
 
   <!-- JavaScript -->
