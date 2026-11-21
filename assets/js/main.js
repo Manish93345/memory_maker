@@ -171,4 +171,32 @@
     });
   }
 
+  // --- 5. Mobile Navigation Menu Toggle ---
+  const navToggle = document.getElementById('nav-toggle');
+  const mobileMenu = document.getElementById('mobile-menu');
+
+  if (navToggle && mobileMenu) {
+    navToggle.addEventListener('click', function () {
+      const isOpen = mobileMenu.classList.toggle('open');
+      navToggle.classList.toggle('active', isOpen);
+    });
+
+    // Close mobile menu when clicking any nav link
+    const mobileLinks = mobileMenu.querySelectorAll('.mobile-link');
+    mobileLinks.forEach(function (link) {
+      link.addEventListener('click', function () {
+        mobileMenu.classList.remove('open');
+        navToggle.classList.remove('active');
+      });
+    });
+
+    // Close when window resized to desktop
+    window.addEventListener('resize', function () {
+      if (window.innerWidth >= 900) {
+        mobileMenu.classList.remove('open');
+        navToggle.classList.remove('active');
+      }
+    });
+  }
+
 })();

@@ -27,40 +27,78 @@
 </head>
 <body>
 
-  <!-- Top Navigation -->
+  <!-- Top Navigation Header -->
   <header class="nav">
     <div class="wrap">
-      <div class="brand">
-        <a href="#top" title="Memory Maker Home">
-          <img src="assets/brand/logo_light.png" alt="Memory Maker 4K Videography">
-        </a>
-      </div>
+      <!-- Brand Logo on Left -->
+      <a href="#top" class="nav-brand" title="Memory Maker Home">
+        <img src="assets/brand/logo_light.png" alt="Memory Maker 4K Videography" class="nav-logo">
+      </a>
+
+      <!-- Desktop Center Navigation Links -->
       <ul class="nav-links">
         <li><a href="#services">Services</a></li>
         <li><a href="#packages">Weddings</a></li>
         <li><a href="#celebrations">Celebrations</a></li>
         <li><a href="#calculator">Quote Calculator</a></li>
-        <li><a href="#work">Work</a></li>
-        <li><a href="#process">Process</a></li>
+        <li><a href="#work">Selected Work</a></li>
+        <li><a href="#process">How It Works</a></li>
       </ul>
+
+      <!-- Action Buttons on Right -->
       <div class="nav-cta">
-        <a class="btn fill" href="#calculator">Calculate Quote</a>
-        <a class="btn" href="#book">Book Date</a>
+        <a class="nav-calc-btn" href="#calculator" title="Interactive Pricing Calculator">
+          <span>✦</span> Calculate Quote
+        </a>
+        <a class="btn fill nav-book-btn" href="#book">Book Date</a>
+        <button class="nav-hamburger" id="nav-toggle" aria-label="Toggle navigation menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
       </div>
     </div>
   </header>
 
+  <!-- Mobile Slide-Down Navigation Drawer -->
+  <div class="mobile-drawer" id="mobile-menu">
+    <ul class="mobile-nav-list">
+      <li><a href="#services" class="mobile-link">Services &amp; Capabilities</a></li>
+      <li><a href="#packages" class="mobile-link">Wedding Packages (2026)</a></li>
+      <li><a href="#compare" class="mobile-link">Package Comparison</a></li>
+      <li><a href="#celebrations" class="mobile-link">Celebrations &amp; Birthdays</a></li>
+      <li><a href="#calculator" class="mobile-link">✦ Interactive Quote Calculator</a></li>
+      <li><a href="#work" class="mobile-link">Selected Work Gallery</a></li>
+      <li><a href="#process" class="mobile-link">Our 3-Step Process</a></li>
+      <li><a href="#terms" class="mobile-link">Good to Know (Terms)</a></li>
+    </ul>
+    <div class="mobile-drawer-actions">
+      <a class="btn fill" href="#calculator" style="width:100%; text-align:center;">✦ Custom Quote Calculator</a>
+      <a class="btn whatsapp" href="https://wa.me/917992382506?text=Hello%20Memory%20Maker%2C%20I%20would%20like%20to%20book%20my%20event." target="_blank" rel="noopener" style="width:100%; text-align:center;">💬 Chat on WhatsApp</a>
+    </div>
+  </div>
+
   <main id="top">
-    <!-- Hero Section -->
+    <!-- Hero Section with Prominent Brand Logo Showcase -->
     <section class="hero">
       <div class="wrap">
-        <span class="eyebrow">Wedding Film &amp; Photography Studio</span>
-        <h1>We don’t just record your wedding. <em>We make memories.</em></h1>
-        <p>That is the whole reason we are called Memory Maker — the film outlives the day, the album outlives the film, and both are still there when the family is old.</p>
-        <div class="cta">
-          <a class="btn fill" href="#packages">Explore Packages</a>
-          <a class="btn" href="#calculator">Custom Quote Calculator</a>
-          <a class="btn whatsapp" href="https://wa.me/917992382506?text=Hello%20Memory%20Maker%2C%20I%20would%20like%20to%20discuss%20coverage%20for%20my%20event." target="_blank" rel="noopener">WhatsApp Us</a>
+        <!-- Prominent Brand Logo Display -->
+        <div class="hero-brand-showcase rv">
+          <div class="hero-logo-box">
+            <img src="assets/brand/logo_light.png" alt="Memory Maker 4K Videography" class="hero-main-logo">
+          </div>
+          <div class="hero-badge-tag">
+            Cinematic Wedding Films &amp; Candid Photography · Season 2026
+          </div>
+        </div>
+
+        <h1 class="rv">We don’t just record your wedding. <br><em>We make memories.</em></h1>
+        <p class="hero-lead rv">That is the whole reason we are called Memory Maker — the film outlives the day, the album outlives the film, and both are still there when the family is old.</p>
+        
+        <div class="cta rv">
+          <a class="btn fill" href="#packages">Explore Packages &amp; Pricing ↓</a>
+          <a class="btn outline" href="#calculator">Custom Quote Calculator ✦</a>
+          <a class="btn whatsapp" href="https://wa.me/917992382506?text=Hello%20Memory%20Maker%2C%20I%20would%20like%20to%20discuss%20coverage%20for%20my%20event." target="_blank" rel="noopener">WhatsApp Direct Chat</a>
         </div>
       </div>
     </section>
@@ -348,7 +386,7 @@
       </div>
     </section>
 
-    <!-- NEW: Interactive Quotation Calculator -->
+    <!-- Interactive Quotation Calculator -->
     <section id="calculator" style="background: #fff;">
       <div class="wrap">
         <span class="eyebrow rv">Interactive Estimator</span>
