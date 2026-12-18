@@ -45,6 +45,10 @@ from googleapiclient.http import MediaIoBaseDownload
 
 from integrations.google_drive.authenticate import get_drive_service
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 def get_locked_session(session_id):
     return SelectionSession.objects.select_for_update().get(
@@ -244,6 +248,10 @@ class SelectionPhotoThumbnailView(APIView):
             return response
 
         except Exception:
+            logger.exception(
+                "Failed to retrieve thumbnail for photo_id=%s",
+                photo.id,
+            )
             raise ThumbnailStorageError()
 
 
