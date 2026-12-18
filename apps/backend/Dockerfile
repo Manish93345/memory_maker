@@ -20,8 +20,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+RUN python manage.py collectstatic --noinput
+
 RUN useradd --system --create-home --uid 10001 app \
-    && mkdir -p /var/log/supervisor /app/staticfiles \
+    && mkdir -p /var/log/supervisor \
     && chown -R app:app /app /var/log/supervisor
 
 EXPOSE 8000
