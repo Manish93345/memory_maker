@@ -111,8 +111,9 @@ DATABASES = {
         "OPTIONS": {
             "connect_timeout": 10,
             "sslmode": os.environ.get(
-                "MEMORY_MAKER_DB_SSLMODE", "prefer"
+                "MEMORY_MAKER_DB_SSLMODE", "require"
             ),
+            "sslcertmode": "disable",
         },
         "CONN_HEALTH_CHECKS": True,
     }
