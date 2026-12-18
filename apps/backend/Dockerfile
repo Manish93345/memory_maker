@@ -20,7 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN python manage.py collectstatic --noinput
+
 
 RUN useradd --system --create-home --uid 10001 app \
     && mkdir -p /var/log/supervisor \
@@ -28,4 +28,4 @@ RUN useradd --system --create-home --uid 10001 app \
 
 EXPOSE 8000
 
-CMD ["supervisord", "-n", "-c", "/app/deploy/supervisord.conf"]
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && exec supervisord -n -c /app/deploy/supervisord.conf"]
