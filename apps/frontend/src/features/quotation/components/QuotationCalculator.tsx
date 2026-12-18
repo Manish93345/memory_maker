@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, Check, MessageCircle, Plus, Minus } from "lucide-react";
+import { CalendarDays, MessageCircle } from "lucide-react";
 
 import { quotationPackageOptions } from "../data/quotation-options";
 import { quotationAddons } from "../data/addons";

@@ -43,7 +43,7 @@ export default function PortfolioSection() {
           </div>
 
           <p className="max-w-md text-sm leading-7 text-white/55">
-            Every frame holds a little piece of someone's story. Here are a
+            Every frame holds a little piece of someone&apos;s story. Here are a
             few moments that remind us why we love what we do.
           </p>
         </div>
