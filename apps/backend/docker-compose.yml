@@ -1,0 +1,122 @@
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: memory-maker-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - memory_maker_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: memory-maker-worker
+    restart: unless-stopped
+
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -s /var/lib/memory-maker/google-token/token.json ]; then
+          cp /run/secrets/google-drive/token.json /var/lib/memory-maker/google-token/token.json
+        fi
+        exec celery -A config worker --loglevel=INFO --concurrency=1
+
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
+
+      MEMORY_MAKER_DB_NAME: ${MEMORY_MAKER_DB_NAME:?}
+      MEMORY_MAKER_DB_USER: ${MEMORY_MAKER_DB_USER:?}
+      MEMORY_MAKER_DB_PASSWORD: ${MEMORY_MAKER_DB_PASSWORD:?}
+      MEMORY_MAKER_DB_HOST: host.docker.internal
+      MEMORY_MAKER_DB_PORT: ${MEMORY_MAKER_DB_PORT:?}
+
+      MEMORY_MAKER_SELECTED_PHOTOS_FOLDER_ID: ${MEMORY_MAKER_SELECTED_PHOTOS_FOLDER_ID:?}
+
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+
+      MEMORY_MAKER_GOOGLE_SECRETS_DIR: /run/secrets/google-drive
+      MEMORY_MAKER_GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google-drive/client_secret.json
+      MEMORY_MAKER_GOOGLE_TOKEN_FILE: /var/lib/memory-maker/google-token/token.json
+      MEMORY_MAKER_GOOGLE_HEADLESS: "true"
+
+
+
+    volumes:
+      - D:/MemoryMakerSecrets/client_secret.json:/run/secrets/google-drive/client_secret.json:ro
+      - D:/MemoryMakerSecrets/token.json:/run/secrets/google-drive/token.json:ro
+      - google_token_data:/var/lib/memory-maker/google-token
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - memory_maker_net
+
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: memory-maker-web
+    restart: unless-stopped
+    command: python manage.py runserver 0.0.0.0:8000
+
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
+
+      MEMORY_MAKER_DB_NAME: ${MEMORY_MAKER_DB_NAME:?}
+      MEMORY_MAKER_DB_USER: ${MEMORY_MAKER_DB_USER:?}
+      MEMORY_MAKER_DB_PASSWORD: ${MEMORY_MAKER_DB_PASSWORD:?}
+      MEMORY_MAKER_DB_HOST: host.docker.internal
+      MEMORY_MAKER_DB_PORT: ${MEMORY_MAKER_DB_PORT:?}
+
+      MEMORY_MAKER_GOOGLE_SECRETS_DIR: /run/secrets/google-drive
+      MEMORY_MAKER_GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google-drive/client_secret.json
+      MEMORY_MAKER_GOOGLE_TOKEN_FILE: /var/lib/memory-maker/google-token/token.json
+      MEMORY_MAKER_GOOGLE_HEADLESS: "true"
+
+      MEMORY_MAKER_SELECTED_PHOTOS_FOLDER_ID: ${MEMORY_MAKER_SELECTED_PHOTOS_FOLDER_ID:?}
+
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+
+    ports:
+      - "8001:8000"
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - memory_maker_net
+
+    volumes:
+      - D:/MemoryMakerSecrets/client_secret.json:/run/secrets/google-drive/client_secret.json:ro
+      - google_token_data:/var/lib/memory-maker/google-token
+
+
+volumes:
+  redis_data:
+  google_token_data:
+
+networks:
+  memory_maker_net:
+    name: memory-maker-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

@@ -50,3 +50,5 @@ __pycache__/
 *.sqlite3
 node_modules/
 .next/
+apps/backend/media/
+apps/backend/db.sqlite3.before-photos-repair.bak

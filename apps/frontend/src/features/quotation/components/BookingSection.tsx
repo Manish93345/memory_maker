@@ -18,7 +18,7 @@ export default function BookingSection() {
     >
       <div className="mx-auto max-w-5xl border border-[#d9b879]/30 px-7 py-14 text-center sm:px-14 sm:py-20">
         <p className="mb-5 text-xs font-semibold uppercase tracking-[0.25em] text-[#d9b879]">
-          Let's make something memorable
+          Let&apos;s make something memorable
         </p>
 
         <h2 className="font-serif text-4xl leading-tight sm:text-5xl lg:text-6xl">
@@ -29,7 +29,7 @@ export default function BookingSection() {
         </h2>
 
         <p className="mx-auto mt-6 max-w-xl text-sm leading-7 text-white/60 sm:text-base">
-          Tell us about your celebration. Let's discuss your requirements,
+          Tell us about your celebration. Let&apos;s discuss your requirements,
           check availability and plan the coverage that feels right.
         </p>
 
