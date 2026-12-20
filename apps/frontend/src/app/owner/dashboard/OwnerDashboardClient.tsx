@@ -73,13 +73,12 @@ export default function OwnerDashboardClient() {
   const [access, setAccess] = useState<{ id: string; token: string } | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [galleryRows, sessionRows] = await Promise.all([
         api<Gallery[]>("galleries"),
         api<Session[]>("selections"),
       ]);
+      setError("");
       setGalleries(galleryRows);
       setSessions(sessionRows);
       setGallery((current) => current || galleryRows[0]?.id || "");
@@ -204,7 +203,10 @@ export default function OwnerDashboardClient() {
           </div>
           <div className="flex gap-2">
             <button
-              onClick={() => void load()}
+              onClick={() => {
+                setLoading(true);
+                void load();
+              }}
               disabled={loading || busy}
               className="inline-flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm"
             >
