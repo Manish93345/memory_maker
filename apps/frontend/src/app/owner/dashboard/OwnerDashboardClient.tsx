@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Clipboard,
@@ -59,26 +59,37 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 const date = (value: string | null) =>
   value ? new Date(value).toLocaleString() : "No expiry";
 
-export default function OwnerDashboardClient() {
+type OwnerDashboardProps = {
+  initialGalleries: Gallery[];
+  initialSessions: Session[];
+  initialError?: string;
+};
+
+export default function OwnerDashboardClient({
+  initialGalleries,
+  initialSessions,
+  initialError = "",
+}: OwnerDashboardProps) {
   const router = useRouter();
-  const [galleries, setGalleries] = useState<Gallery[]>([]);
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [gallery, setGallery] = useState("");
+  const [galleries, setGalleries] = useState<Gallery[]>(initialGalleries);
+  const [sessions, setSessions] = useState<Session[]>(initialSessions);
+  const [gallery, setGallery] = useState(initialGalleries[0]?.id ?? "");
   const [limit, setLimit] = useState("250");
   const [days, setDays] = useState("14");
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(initialError);
   const [notice, setNotice] = useState("");
   const [access, setAccess] = useState<{ id: string; token: string } | null>(null);
 
-  const load = useCallback(async () => {
+  async function load() {
+    setLoading(true);
+    setError("");
     try {
       const [galleryRows, sessionRows] = await Promise.all([
         api<Gallery[]>("galleries"),
         api<Session[]>("selections"),
       ]);
-      setError("");
       setGalleries(galleryRows);
       setSessions(sessionRows);
       setGallery((current) => current || galleryRows[0]?.id || "");
@@ -87,11 +98,7 @@ export default function OwnerDashboardClient() {
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  }
 
   async function createSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
