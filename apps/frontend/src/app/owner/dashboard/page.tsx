@@ -37,7 +37,8 @@ export default async function OwnerDashboardPage() {
   const session = (await cookies()).get("mm_owner_session")?.value;
   if (!session) redirect("/owner/login");
 
-  const base = DJANGO_API_BASE_URL.replace(/\\/+$/, "");
+  let base = DJANGO_API_BASE_URL;
+  while (base.endsWith("/")) base = base.slice(0, -1);
   const headers = { Cookie: "sessionid=" + session };
 
   let authenticated = false;
