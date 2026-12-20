@@ -1,4 +1,5 @@
 from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -102,3 +103,68 @@ class OwnerSelectionSessionListView(APIView):
                 }
             )
         return Response(data)
+
+
+
+class OwnerSelectionSessionDetailView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def get(self, request, session_id):
+        session = get_object_or_404(
+            SelectionSession.objects.select_related(
+                "gallery", "gallery__project", "export"
+            )
+            .annotate(
+                selected_count=Count("selected_photos", distinct=True),
+                pending_photos=Count(
+                    "export__items",
+                    filter=Q(
+                        export__items__status=SelectionExportItem.Status.PENDING
+                    ),
+                    distinct=True,
+                ),
+                running_photos=Count(
+                    "export__items",
+                    filter=Q(
+                        export__items__status=SelectionExportItem.Status.RUNNING
+                    ),
+                    distinct=True,
+                ),
+                failed_photos=Count(
+                    "export__items",
+                    filter=Q(
+                        export__items__status=SelectionExportItem.Status.FAILED
+                    ),
+                    distinct=True,
+                ),
+            ),
+            id=session_id,
+        )
+
+        export = getattr(session, "export", None)
+        return Response(
+            {
+                "session_id": str(session.id),
+                "gallery_name": session.gallery.name,
+                "project_code": session.gallery.project.project_code,
+                "selection_limit": session.selection_limit,
+                "selected_count": session.selected_count,
+                "status": session.status,
+                "expires_at": session.expires_at,
+                "created_at": session.created_at,
+                "export": (
+                    {
+                        "export_id": str(export.id),
+                        "status": export.status,
+                        "total_photos": export.total_photos,
+                        "exported_photos": export.exported_photos,
+                        "pending_photos": session.pending_photos,
+                        "running_photos": session.running_photos,
+                        "failed_photos": session.failed_photos,
+                        "error_message": export.error_message,
+                    }
+                    if export
+                    else None
+                ),
+            }
+        )

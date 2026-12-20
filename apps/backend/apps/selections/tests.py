@@ -1406,10 +1406,35 @@ class OwnerOperationsListAPITests(APITestCase):
             "One item needs retry.",
         )
 
+    def test_admin_can_check_individual_session(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(
+            f"/api/owner/selections/{self.session.id}/"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["session_id"], str(self.session.id))
+        self.assertEqual(response.data["selected_count"], 1)
+        self.assertEqual(response.data["status"], SelectionSession.Status.SUBMITTED)
+        self.assertEqual(response.data["export"]["status"], SelectionExport.Status.RUNNING)
+        self.assertEqual(response.data["export"]["pending_photos"], 1)
+        self.assertEqual(response.data["export"]["failed_photos"], 1)
+
+    def test_missing_owner_session_returns_404(self):
+        import uuid
+
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get(
+            f"/api/owner/selections/{uuid.uuid4()}/"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
     def test_non_admin_cannot_list_owner_data(self):
         self.client.force_authenticate(user=self.normal_user)
 
-        for url in ["/api/owner/galleries/", "/api/owner/selections/"]:
+        for url in ["/api/owner/galleries/", "/api/owner/selections/", f"/api/owner/selections/{self.session.id}/"]:
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(

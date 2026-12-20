@@ -1,5 +1,5 @@
 from django.urls import path
-from apps.selections.owner_views import OwnerGalleryListView, OwnerSelectionSessionListView
+from apps.selections.owner_views import (\n    OwnerGalleryListView,\n    OwnerSelectionSessionListView,\n    OwnerSelectionSessionDetailView,\n)
 from apps.selections.views import (
     SelectionSessionCreateView, SelectionSessionDetailView, SelectionPhotosView,
     SelectionPhotoDeleteView, SelectionSubmitView, SelectionExportPrepareView,
@@ -7,7 +7,7 @@ from apps.selections.views import (
 )
 urlpatterns = [
     path("owner/galleries/", OwnerGalleryListView.as_view(), name="owner-gallery-list"),
-    path("owner/selections/", OwnerSelectionSessionListView.as_view(), name="owner-selection-list"),
+    path("owner/selections/", OwnerSelectionSessionListView.as_view(), name="owner-selection-list"),\n    path("owner/selections/<uuid:session_id>/", OwnerSelectionSessionDetailView.as_view(), name="owner-selection-detail"),
     path("selections/", SelectionSessionCreateView.as_view(), name="selection-create"),
     path("selections/<uuid:session_id>/", SelectionSessionDetailView.as_view(), name="selection-detail"),
     path("selections/<uuid:session_id>/photos/", SelectionPhotosView.as_view(), name="selection-photos"),

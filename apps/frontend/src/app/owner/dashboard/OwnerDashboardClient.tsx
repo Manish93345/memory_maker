@@ -100,6 +100,46 @@ export default function OwnerDashboardClient({
     }
   }
 
+  async function checkSession(sessionId: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await api<Session>(`selections/${sessionId}`);
+      setSessions((current) =>
+        current.map((session) =>
+          session.session_id === sessionId ? updated : session,
+        ),
+      );
+      setNotice("Session status and selected-photo count updated.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not check session.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function checkExportStatus(exportId: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await api<Export>(`exports/${exportId}`);
+      setSessions((current) =>
+        current.map((session) =>
+          session.export?.export_id === exportId
+            ? { ...session, export: updated }
+            : session,
+        ),
+      );
+      setNotice("Export status refreshed.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not check export status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function createSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -382,6 +422,17 @@ export default function OwnerDashboardClient({
                       {session.status}
                     </span>
                   </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-[#91877e]">Session ID</span>
+                    <code className="rounded bg-[#faf8f5] px-2 py-1">{session.session_id.slice(0, 8)}…</code>
+                    <button
+                      type="button"
+                      onClick={() => void copy(session.session_id)}
+                      className="rounded border px-2 py-1"
+                    >
+                      Copy ID
+                    </button>
+                  </div>
                   <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
                     <p>
                       <span className="block text-xs text-[#91877e]">Selected</span>
@@ -411,6 +462,14 @@ export default function OwnerDashboardClient({
                     </div>
                   )}
                   <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void checkSession(session.session_id)}
+                      className="rounded-lg border px-3 py-2 text-xs"
+                    >
+                      Check Session
+                    </button>
                     <a
                       href={"/select/" + session.session_id}
                       target="_blank"
@@ -427,6 +486,16 @@ export default function OwnerDashboardClient({
                         className="inline-flex items-center gap-2 rounded-lg bg-[#806047] px-3 py-2 text-xs font-semibold text-white"
                       >
                         <UploadCloud size={14} /> Prepare export
+                      </button>
+                    )}
+                    {session.export && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void checkExportStatus(session.export!.export_id)}
+                        className="rounded-lg border px-3 py-2 text-xs"
+                      >
+                        Check Export Status
                       </button>
                     )}
                     {session.export?.status === "pending" && (
