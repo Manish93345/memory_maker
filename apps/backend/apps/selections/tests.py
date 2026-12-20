@@ -1286,3 +1286,142 @@ class SelectionExportExecutionAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class OwnerOperationsListAPITests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_user(
+            username="owner_dashboard_admin",
+            password="test-password-123",
+            is_staff=True,
+        )
+        self.normal_user = User.objects.create_user(
+            username="owner_dashboard_customer",
+            password="test-password-123",
+            is_staff=False,
+        )
+
+        project = Project.objects.create(
+            project_code="OWNER-001",
+            project_name="Owner Dashboard Test",
+        )
+        self.gallery = Gallery.objects.create(
+            project=project,
+            name="Owner Test Gallery",
+        )
+        self.photo_ready = Photo.objects.create(
+            gallery=self.gallery,
+            original_filename="ready.jpg",
+            relative_path="ready.jpg",
+            file_size=1000,
+            thumbnail_drive_file_id="thumbnail-ready",
+        )
+        Photo.objects.create(
+            gallery=self.gallery,
+            original_filename="not-ready.jpg",
+            relative_path="not-ready.jpg",
+            file_size=1000,
+        )
+
+        self.session = SelectionSession.objects.create(
+            gallery=self.gallery,
+            selection_limit=10,
+            access_token_hash=hashlib.sha256(
+                secrets.token_urlsafe(32).encode()
+            ).hexdigest(),
+            status=SelectionSession.Status.SUBMITTED,
+            submitted_at=timezone.now(),
+        )
+        SelectedPhoto.objects.create(
+            session=self.session,
+            photo=self.photo_ready,
+        )
+
+        self.export = SelectionExport.objects.create(
+            session=self.session,
+            destination_folder_id="owner-test-destination",
+            status=SelectionExport.Status.RUNNING,
+            total_photos=3,
+            exported_photos=1,
+            error_message="One item needs retry.",
+        )
+        SelectionExportItem.objects.create(
+            export=self.export,
+            photo=self.photo_ready,
+            source_drive_file_id="source-ready",
+            status=SelectionExportItem.Status.COPIED,
+        )
+        SelectionExportItem.objects.create(
+            export=self.export,
+            photo=Photo.objects.create(
+                gallery=self.gallery,
+                original_filename="pending.jpg",
+                relative_path="pending.jpg",
+                file_size=1000,
+            ),
+            source_drive_file_id="source-pending",
+            status=SelectionExportItem.Status.PENDING,
+        )
+        SelectionExportItem.objects.create(
+            export=self.export,
+            photo=Photo.objects.create(
+                gallery=self.gallery,
+                original_filename="failed.jpg",
+                relative_path="failed.jpg",
+                file_size=1000,
+            ),
+            source_drive_file_id="source-failed",
+            status=SelectionExportItem.Status.FAILED,
+        )
+
+    def test_admin_can_list_galleries_with_photo_counts(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get("/api/owner/galleries/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["photo_count"], 4)
+        self.assertEqual(response.data[0]["selectable_photo_count"], 1)
+
+    def test_admin_can_list_sessions_with_export_progress(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get("/api/owner/selections/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        row = response.data[0]
+        self.assertEqual(row["session_id"], str(self.session.id))
+        self.assertEqual(row["selected_count"], 1)
+        self.assertEqual(row["export"]["status"], "running")
+        self.assertEqual(row["export"]["pending_photos"], 1)
+        self.assertEqual(row["export"]["running_photos"], 0)
+        self.assertEqual(row["export"]["failed_photos"], 1)
+        self.assertEqual(
+            row["export"]["error_message"],
+            "One item needs retry.",
+        )
+
+    def test_non_admin_cannot_list_owner_data(self):
+        self.client.force_authenticate(user=self.normal_user)
+
+        for url in ["/api/owner/galleries/", "/api/owner/selections/"]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_403_FORBIDDEN,
+                )
+
+    def test_unauthenticated_user_cannot_list_owner_data(self):
+        self.client.force_authenticate(user=None)
+
+        for url in ["/api/owner/galleries/", "/api/owner/selections/"]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_403_FORBIDDEN,
+                )
