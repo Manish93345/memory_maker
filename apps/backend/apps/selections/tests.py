@@ -63,6 +63,7 @@ class SelectionAPITests(APITestCase):
             relative_path="MEHENDI/photo1.jpg",
             file_size=1000,
             thumbnail_path="thumbnails/photo1.webp",
+            thumbnail_drive_file_id="thumbnail-photo1",
         )
 
         self.photo2 = Photo.objects.create(
@@ -71,6 +72,7 @@ class SelectionAPITests(APITestCase):
             relative_path="MEHENDI/photo2.jpg",
             file_size=1000,
             thumbnail_path="thumbnails/photo2.webp",
+            thumbnail_drive_file_id="thumbnail-photo2",
         )
 
         self.raw_token = secrets.token_urlsafe(32)
