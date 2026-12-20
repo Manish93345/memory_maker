@@ -6,7 +6,8 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 type Context={params:Promise<{path:string[]}>};
 function target(parts:string[],method:string):string|null {
   if(parts.length===1&&parts[0]==="galleries"&&method==="GET") return "owner/galleries/";
-  if(parts.length===1&&parts[0]==="selections"&&method==="GET") return "owner/selections/";\n  if(parts.length===2&&parts[0]==="selections"&&UUID.test(parts[1])&&method==="GET") return `owner/selections/${parts[1]}/`;
+  if(parts.length===1&&parts[0]==="selections"&&method==="GET") return "owner/selections/";
+  if(parts.length===2&&parts[0]==="selections"&&UUID.test(parts[1])&&method==="GET") return `owner/selections/${parts[1]}/`;
   if(parts.length===1&&parts[0]==="selections"&&method==="POST") return "selections/";
   if(parts.length===2&&parts[0]==="selections"&&UUID.test(parts[1])&&method==="POST") return `selections/${parts[1]}/export/`;
   if(parts.length===2&&parts[0]==="exports"&&UUID.test(parts[1])&&method==="GET") return `selections/exports/${parts[1]}/`;
