@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { DJANGO_API_BASE_URL } from "@/features/photo-selection/services/api-config";
 import OwnerDashboardClient from "./OwnerDashboardClient";
 
+export const instant = false;
+
 type Gallery = {
   id: string;
   name: string;
