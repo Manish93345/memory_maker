@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
 
   if (session && csrf) {
     try {
-      const base = DJANGO_API_BASE_URL.replace(/\\/+$/, "");
+      const base =       const base = DJANGO_API_BASE_URL.replace(/\/+$/, "");
       const result = await fetch(base + "/admin/logout/", {
         method: "POST",
         headers: {

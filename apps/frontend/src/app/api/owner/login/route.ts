@@ -32,14 +32,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const base = DJANGO_API_BASE_URL.replace(/\\/+$/, "");
+    const base =     const base = DJANGO_API_BASE_URL.replace(/\/+$/, "");
     const url = base + "/admin/login/";
     const page = await fetch(url, { cache: "no-store", redirect: "manual" });
     const cookies = page.headers.getSetCookie();
     const csrf = cookieValue(cookies, "csrftoken");
     const html = await page.text();
     const token = html.match(
-      /name="csrfmiddlewaretoken"\\s+value="([^"]+)"/,
+      /name="csrfmiddlewaretoken"\s+value="([^"]+)"/,
     )?.[1];
 
     if (!page.ok || !csrf || !token) {
