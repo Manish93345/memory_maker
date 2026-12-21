@@ -80,6 +80,9 @@ export default function OwnerDashboardClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(initialError);
   const [notice, setNotice] = useState("");
+  const [actionFeedback, setActionFeedback] = useState<Record<string, string>>({});
+  const [checkingSessionId, setCheckingSessionId] = useState<string | null>(null);
+  const [checkingExportId, setCheckingExportId] = useState<string | null>(null);
   const [access, setAccess] = useState<{ id: string; token: string } | null>(null);
 
   async function load() {
@@ -101,9 +104,16 @@ export default function OwnerDashboardClient({
   }
 
   async function checkSession(sessionId: string) {
+    const feedbackKey = `session:${sessionId}`;
     setBusy(true);
+    setCheckingSessionId(sessionId);
     setError("");
     setNotice("");
+    setActionFeedback((current) => ({
+      ...current,
+      [feedbackKey]: "Checking session…",
+    }));
+
     try {
       const updated = await api<Session>(`selections/${sessionId}`);
       setSessions((current) =>
@@ -111,18 +121,34 @@ export default function OwnerDashboardClient({
           session.session_id === sessionId ? updated : session,
         ),
       );
-      setNotice("Session status and selected-photo count updated.");
+      setActionFeedback((current) => ({
+        ...current,
+        [feedbackKey]: `Session updated at ${new Date().toLocaleTimeString()}.`,
+      }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not check session.");
+      const message =
+        cause instanceof Error ? cause.message : "Could not check session.";
+      setActionFeedback((current) => ({
+        ...current,
+        [feedbackKey]: `Session check failed: ${message}`,
+      }));
     } finally {
+      setCheckingSessionId(null);
       setBusy(false);
     }
   }
 
   async function checkExportStatus(exportId: string) {
+    const feedbackKey = `export:${exportId}`;
     setBusy(true);
+    setCheckingExportId(exportId);
     setError("");
     setNotice("");
+    setActionFeedback((current) => ({
+      ...current,
+      [feedbackKey]: "Checking export status…",
+    }));
+
     try {
       const updated = await api<Export>(`exports/${exportId}`);
       setSessions((current) =>
@@ -132,10 +158,19 @@ export default function OwnerDashboardClient({
             : session,
         ),
       );
-      setNotice("Export status refreshed.");
+      setActionFeedback((current) => ({
+        ...current,
+        [feedbackKey]: `Export status updated at ${new Date().toLocaleTimeString()}.`,
+      }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not check export status.");
+      const message =
+        cause instanceof Error ? cause.message : "Could not check export status.";
+      setActionFeedback((current) => ({
+        ...current,
+        [feedbackKey]: `Export status check failed: ${message}`,
+      }));
     } finally {
+      setCheckingExportId(null);
       setBusy(false);
     }
   }
@@ -465,10 +500,15 @@ export default function OwnerDashboardClient({
                     <button
                       type="button"
                       disabled={busy}
+                      aria-busy={checkingSessionId === session.session_id}
                       onClick={() => void checkSession(session.session_id)}
-                      className="rounded-lg border px-3 py-2 text-xs"
+                      className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition hover:bg-[#faf8f5] disabled:cursor-wait disabled:opacity-60"
                     >
-                      Check Session
+                      <RefreshCw
+                        size={13}
+                        className={checkingSessionId === session.session_id ? "animate-spin" : ""}
+                      />
+                      {checkingSessionId === session.session_id ? "Checking…" : "Check Session"}
                     </button>
                     <a
                       href={"/select/" + session.session_id}
@@ -492,10 +532,17 @@ export default function OwnerDashboardClient({
                       <button
                         type="button"
                         disabled={busy}
+                        aria-busy={checkingExportId === session.export.export_id}
                         onClick={() => void checkExportStatus(session.export!.export_id)}
-                        className="rounded-lg border px-3 py-2 text-xs"
+                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition hover:bg-[#faf8f5] disabled:cursor-wait disabled:opacity-60"
                       >
-                        Check Export Status
+                        <RefreshCw
+                          size={13}
+                          className={checkingExportId === session.export.export_id ? "animate-spin" : ""}
+                        />
+                        {checkingExportId === session.export.export_id
+                          ? "Checking…"
+                          : "Check Export Status"}
                       </button>
                     )}
                     {session.export?.status === "pending" && (
@@ -519,6 +566,23 @@ export default function OwnerDashboardClient({
                       </span>
                     )}
                   </div>
+                  {(actionFeedback[`session:${session.session_id}`] ||
+                    (session.export &&
+                      actionFeedback[`export:${session.export.export_id}`])) && (
+                    <div
+                      className="mt-3 space-y-1 rounded-lg border border-[#eee5dc] bg-[#faf8f5] px-3 py-2 text-xs text-[#65594f]"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {actionFeedback[`session:${session.session_id}`] && (
+                        <p>{actionFeedback[`session:${session.session_id}`]}</p>
+                      )}
+                      {session.export &&
+                        actionFeedback[`export:${session.export.export_id}`] && (
+                          <p>{actionFeedback[`export:${session.export.export_id}`]}</p>
+                        )}
+                    </div>
+                  )}
                 </article>
               ))}
             </div>
