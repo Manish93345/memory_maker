@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const base =     const base = DJANGO_API_BASE_URL.replace(/\/+$/, "");
+    const base = DJANGO_API_BASE_URL.replace(/\/+$/, "");
     const url = base + "/admin/login/";
     const page = await fetch(url, { cache: "no-store", redirect: "manual" });
     const cookies = page.headers.getSetCookie();

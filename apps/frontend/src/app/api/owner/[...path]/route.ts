@@ -90,7 +90,7 @@ async function proxy(req: NextRequest, ctx: Context, method: string) {
     );
   }
 
-  const base =   const base = DJANGO_API_BASE_URL.replace(/\/+$/, "");
+  const base = DJANGO_API_BASE_URL.replace(/\/+$/, "");
   const body = method === "POST" ? await req.text() : undefined;
 
   try {
