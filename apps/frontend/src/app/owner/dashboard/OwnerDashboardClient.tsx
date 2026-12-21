@@ -1,0 +1,530 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Clipboard,
+  ExternalLink,
+  Images,
+  LogOut,
+  Plus,
+  RefreshCw,
+  UploadCloud,
+} from "lucide-react";
+
+type Gallery = {
+  id: string;
+  name: string;
+  project_code: string;
+  photo_count: number;
+  selectable_photo_count: number;
+};
+
+type Export = {
+  export_id: string;
+  status: string;
+  total_photos: number;
+  exported_photos: number;
+  pending_photos: number;
+  running_photos: number;
+  failed_photos: number;
+  error_message: string;
+};
+
+type Session = {
+  session_id: string;
+  gallery_name: string;
+  project_code: string;
+  selection_limit: number;
+  selected_count: number;
+  status: string;
+  expires_at: string | null;
+  created_at: string;
+  export: Export | null;
+};
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch("/api/owner/" + path, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+    cache: "no-store",
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.detail ?? `Request failed (${response.status})`);
+  }
+  return data as T;
+}
+
+const date = (value: string | null) =>
+  value ? new Date(value).toLocaleString() : "No expiry";
+
+type OwnerDashboardProps = {
+  initialGalleries: Gallery[];
+  initialSessions: Session[];
+  initialError?: string;
+};
+
+export default function OwnerDashboardClient({
+  initialGalleries,
+  initialSessions,
+  initialError = "",
+}: OwnerDashboardProps) {
+  const router = useRouter();
+  const [galleries, setGalleries] = useState<Gallery[]>(initialGalleries);
+  const [sessions, setSessions] = useState<Session[]>(initialSessions);
+  const [gallery, setGallery] = useState(initialGalleries[0]?.id ?? "");
+  const [limit, setLimit] = useState("250");
+  const [days, setDays] = useState("14");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(initialError);
+  const [notice, setNotice] = useState("");
+  const [access, setAccess] = useState<{ id: string; token: string } | null>(null);
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const [galleryRows, sessionRows] = await Promise.all([
+        api<Gallery[]>("galleries"),
+        api<Session[]>("selections"),
+      ]);
+      setGalleries(galleryRows);
+      setSessions(sessionRows);
+      setGallery((current) => current || galleryRows[0]?.id || "");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load dashboard.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function checkSession(sessionId: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await api<Session>(`selections/${sessionId}`);
+      setSessions((current) =>
+        current.map((session) =>
+          session.session_id === sessionId ? updated : session,
+        ),
+      );
+      setNotice("Session status and selected-photo count updated.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not check session.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function checkExportStatus(exportId: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await api<Export>(`exports/${exportId}`);
+      setSessions((current) =>
+        current.map((session) =>
+          session.export?.export_id === exportId
+            ? { ...session, export: updated }
+            : session,
+        ),
+      );
+      setNotice("Export status refreshed.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not check export status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createSession(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setAccess(null);
+    try {
+      const expires_at =
+        days === "never"
+          ? null
+          : new Date(Date.now() + Number(days) * 86400000).toISOString();
+      const result = await api<{ session_id: string; access_token: string }>(
+        "selections",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            gallery_id: gallery,
+            selection_limit: Number(limit),
+            expires_at,
+          }),
+        },
+      );
+      setAccess({ id: result.session_id, token: result.access_token });
+      setNotice(
+        "Session created. Copy the access token now; it is only returned once.",
+      );
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not create session.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function prepareExport(sessionId: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await api<{ export_id: string; status: string; total_photos: number }>(
+        `selections/${sessionId}`,
+        { method: "POST", body: "{}" },
+      );
+      setNotice(
+        `Export prepared for ${result.total_photos} photos. Review the count, then explicitly execute the export.`,
+      );
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not prepare export.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function executeExport(exportId: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await api(`exports/${exportId}/execute`, {
+        method: "POST",
+        body: JSON.stringify({ batch_size: 10 }),
+      });
+      setNotice("Export execution has been queued. Refresh to check its progress.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not execute export.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setNotice("Copied.");
+    } catch {
+      setNotice("Clipboard unavailable; select and copy manually.");
+    }
+  }
+
+  async function logout() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/owner/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Logout failed.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Logout failed.");
+      setBusy(false);
+      return;
+    }
+    router.replace("/owner/login");
+    router.refresh();
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f7f5f2] px-4 py-7 text-[#29231f] sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[.25em] text-[#9a765c]">
+              Memory Maker · Owner workspace
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold">Photo Selection Operations</h1>
+            <p className="mt-1 text-sm text-[#827a73]">
+              Create private selection links and manage exports.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => {
+                setLoading(true);
+                void load();
+              }}
+              disabled={loading || busy}
+              className="inline-flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm"
+            >
+              <RefreshCw size={16} /> Refresh
+            </button>
+            <button
+              onClick={() => void logout()}
+              disabled={busy}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#806047] px-4 py-2 text-sm text-white"
+            >
+              <LogOut size={16} /> Sign out
+            </button>
+          </div>
+        </header>
+
+        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+          {[
+            ["Galleries", galleries.length],
+            ["Sessions", sessions.length],
+            ["Submitted", sessions.filter((session) => session.status === "submitted").length],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border bg-white p-5">
+              <p className="text-sm text-[#827a73]">{label}</p>
+              <p className="mt-1 text-3xl font-semibold">{value}</p>
+            </div>
+          ))}
+        </div>
+
+        {error && (
+          <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="mb-4 rounded-lg bg-[#f5eee7] p-3 text-sm text-[#76563f]">
+            {notice}
+          </p>
+        )}
+
+        <section className="mb-6 rounded-2xl border bg-white p-5 sm:p-7">
+          <div className="mb-5 flex items-center gap-3">
+            <Plus className="text-[#8b6348]" />
+            <div>
+              <h2 className="font-semibold">Create customer selection link</h2>
+              <p className="text-sm text-[#827a73]">
+                Choose a registered gallery and set the photo limit.
+              </p>
+            </div>
+          </div>
+          {!loading && !galleries.length ? (
+            <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
+              No galleries registered. Scan and register a project gallery first.
+            </p>
+          ) : (
+            <form onSubmit={createSession} className="grid gap-4 md:grid-cols-4">
+              <label className="text-sm font-medium md:col-span-2">
+                Gallery
+                <select
+                  required
+                  value={gallery}
+                  onChange={(event) => setGallery(event.target.value)}
+                  className="mt-2 w-full rounded-lg border bg-white p-3"
+                >
+                  {galleries.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.project_code} · {item.name} ({item.selectable_photo_count} ready photos)
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-medium">
+                Selection limit
+                <input
+                  type="number"
+                  min="1"
+                  max="10000"
+                  required
+                  value={limit}
+                  onChange={(event) => setLimit(event.target.value)}
+                  className="mt-2 w-full rounded-lg border p-3"
+                />
+              </label>
+              <label className="text-sm font-medium">
+                Validity
+                <select
+                  value={days}
+                  onChange={(event) => setDays(event.target.value)}
+                  className="mt-2 w-full rounded-lg border bg-white p-3"
+                >
+                  <option value="7">7 days</option>
+                  <option value="14">14 days</option>
+                  <option value="30">30 days</option>
+                  <option value="never">No expiry</option>
+                </select>
+              </label>
+              <button
+                disabled={busy || !gallery}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#806047] px-5 py-3 text-sm font-semibold text-white md:col-span-4 md:justify-self-start"
+              >
+                <Plus size={16} /> Create session
+              </button>
+            </form>
+          )}
+
+          {access && (
+            <div className="mt-5 rounded-xl border bg-[#faf8f5] p-4">
+              <p className="mb-2 text-sm font-semibold">Customer access details · copy now</p>
+              <p className="text-xs text-[#827a73]">Selection link</p>
+              <div className="mt-1 flex gap-2">
+                <code className="min-w-0 flex-1 break-all rounded bg-white p-2 text-xs">
+                  {typeof window !== "undefined"
+                    ? `${window.location.origin}/select/${access.id}`
+                    : `/select/${access.id}`}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void copy(window.location.origin + "/select/" + access.id)}
+                  className="rounded border px-3"
+                  aria-label="Copy customer link"
+                >
+                  <Clipboard size={15} />
+                </button>
+              </div>
+              <p className="mt-3 text-xs text-[#827a73]">One-time access token</p>
+              <div className="mt-1 flex gap-2">
+                <code className="min-w-0 flex-1 break-all rounded bg-white p-2 text-xs">
+                  {access.token}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void copy(access.token)}
+                  className="rounded border px-3"
+                  aria-label="Copy access token"
+                >
+                  <Clipboard size={15} />
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-[#9a765c]">
+                Save this token securely; it cannot be retrieved later.
+              </p>
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border bg-white p-5 sm:p-7">
+          <h2 className="mb-1 font-semibold">Selection sessions</h2>
+          <p className="mb-5 text-sm text-[#827a73]">Latest 100 customer sessions.</p>
+          {loading ? (
+            <p className="py-8 text-center text-sm text-[#827a73]">Loading...</p>
+          ) : !sessions.length ? (
+            <div className="py-10 text-center text-sm text-[#827a73]">
+              <Images className="mx-auto mb-2" /> No sessions yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {sessions.map((session) => (
+                <article key={session.session_id} className="rounded-xl border p-4">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <div>
+                      <h3 className="font-semibold">{session.gallery_name}</h3>
+                      <p className="text-xs text-[#827a73]">
+                        {session.project_code} · {date(session.created_at)}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#f3e9df] px-3 py-1 text-xs font-semibold">
+                      {session.status}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-[#91877e]">Session ID</span>
+                    <code className="rounded bg-[#faf8f5] px-2 py-1">{session.session_id.slice(0, 8)}…</code>
+                    <button
+                      type="button"
+                      onClick={() => void copy(session.session_id)}
+                      className="rounded border px-2 py-1"
+                    >
+                      Copy ID
+                    </button>
+                  </div>
+                  <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                    <p>
+                      <span className="block text-xs text-[#91877e]">Selected</span>
+                      <strong>{session.selected_count}/{session.selection_limit}</strong>
+                    </p>
+                    <p>
+                      <span className="block text-xs text-[#91877e]">Expires</span>
+                      <strong>{date(session.expires_at)}</strong>
+                    </p>
+                    <p>
+                      <span className="block text-xs text-[#91877e]">Export</span>
+                      <strong>
+                        {session.export
+                          ? `${session.export.status} · ${session.export.exported_photos}/${session.export.total_photos}`
+                          : "Not prepared"}
+                      </strong>
+                    </p>
+                  </div>
+                  {session.export && (
+                    <div className="mt-3 rounded-lg bg-[#faf8f5] p-3 text-xs text-[#65594f]">
+                      <p>
+                        Pending: {session.export.pending_photos} · Running: {session.export.running_photos} · Failed: {session.export.failed_photos}
+                      </p>
+                      {session.export.error_message && (
+                        <p className="mt-2 text-red-700">{session.export.error_message}</p>
+                      )}
+                    </div>
+                  )}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void checkSession(session.session_id)}
+                      className="rounded-lg border px-3 py-2 text-xs"
+                    >
+                      Check Session
+                    </button>
+                    <a
+                      href={"/select/" + session.session_id}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs"
+                    >
+                      <ExternalLink size={14} /> Customer page
+                    </a>
+                    {session.status === "submitted" && !session.export && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void prepareExport(session.session_id)}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#806047] px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        <UploadCloud size={14} /> Prepare export
+                      </button>
+                    )}
+                    {session.export && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void checkExportStatus(session.export!.export_id)}
+                        className="rounded-lg border px-3 py-2 text-xs"
+                      >
+                        Check Export Status
+                      </button>
+                    )}
+                    {session.export?.status === "pending" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void executeExport(session.export!.export_id)}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#806047] px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        <UploadCloud size={14} /> Execute export
+                      </button>
+                    )}
+                    {session.export?.status === "running" && (
+                      <span className="self-center text-xs text-[#827a73]">
+                        Export is running. Refresh to check progress.
+                      </span>
+                    )}
+                    {session.export?.status === "failed" && (
+                      <span className="self-center text-xs text-red-700">
+                        Export failed · manual review required.
+                      </span>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
