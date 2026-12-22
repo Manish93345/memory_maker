@@ -5,7 +5,7 @@ from apps.selections.owner_views import (
     OwnerSelectionSessionDetailView,
 )
 from apps.selections.views import (
-    SelectionSessionCreateView, SelectionSessionDetailView, SelectionPhotosView,
+    SelectionSessionCreateView, SelectionAccessCodeResetView, SelectionSessionDetailView, SelectionPhotosView,
     SelectionPhotoDeleteView, SelectionSubmitView, SelectionExportPrepareView,
     SelectionExportExecutionView, SelectionExportStatusView, SelectionPhotoThumbnailView,
 )
@@ -14,6 +14,7 @@ urlpatterns = [
     path("owner/selections/", OwnerSelectionSessionListView.as_view(), name="owner-selection-list"),
     path("owner/selections/<uuid:session_id>/", OwnerSelectionSessionDetailView.as_view(), name="owner-selection-detail"),
     path("selections/", SelectionSessionCreateView.as_view(), name="selection-create"),
+    path("selections/<uuid:session_id>/access-code/", SelectionAccessCodeResetView.as_view(), name="selection-access-code-reset"),
     path("selections/<uuid:session_id>/", SelectionSessionDetailView.as_view(), name="selection-detail"),
     path("selections/<uuid:session_id>/photos/", SelectionPhotosView.as_view(), name="selection-photos"),
     path("selections/<uuid:session_id>/photos/<uuid:photo_id>/", SelectionPhotoDeleteView.as_view(), name="selection-photo-delete"),
