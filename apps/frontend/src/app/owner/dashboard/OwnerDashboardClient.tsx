@@ -59,6 +59,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 const date = (value: string | null) =>
   value ? new Date(value).toLocaleString() : "No expiry";
 
+const accessStorageKey = (sessionId: string) =>
+  `mm_selection_access_${sessionId}`;
+
 type OwnerDashboardProps = {
   initialGalleries: Gallery[];
   initialSessions: Session[];
@@ -197,9 +200,13 @@ export default function OwnerDashboardClient({
           }),
         },
       );
+      sessionStorage.setItem(
+        accessStorageKey(result.session_id),
+        result.access_token,
+      );
       setAccess({ id: result.session_id, token: result.access_token });
       setNotice(
-        "Session created. Copy the access token now; it is only returned once.",
+        "Session created. Its access code is saved in this browser tab and will remain available after refresh.",
       );
       await load();
     } catch (cause) {
@@ -207,6 +214,53 @@ export default function OwnerDashboardClient({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function regenerateAccessCode(sessionId: string) {
+    const confirmed = window.confirm(
+      "Generate a new access code? This immediately invalidates the previous code, so any customer using it will need the new code.",
+    );
+    if (!confirmed) return;
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const result = await api<{ session_id: string; access_token: string }>(
+        `selections/${sessionId}/access-code`,
+        { method: "POST", body: "{}" },
+      );
+
+      sessionStorage.setItem(
+        accessStorageKey(result.session_id),
+        result.access_token,
+      );
+      setAccess({ id: result.session_id, token: result.access_token });
+      setNotice(
+        "A new access code was generated. The previous code is invalid; share this new code with the customer.",
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not generate a new access code.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function showSessionAccessCode(sessionId: string) {
+    const token = sessionStorage.getItem(accessStorageKey(sessionId));
+
+    if (token) {
+      setAccess({ id: sessionId, token });
+      setNotice("Saved access code loaded from this browser tab.");
+      return;
+    }
+
+    void regenerateAccessCode(sessionId);
   }
 
   async function prepareExport(sessionId: string) {
@@ -266,6 +320,13 @@ export default function OwnerDashboardClient({
       setBusy(false);
       return;
     }
+    for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
+      const key = sessionStorage.key(index);
+      if (key?.startsWith("mm_selection_access_")) {
+        sessionStorage.removeItem(key);
+      }
+    }
+    setAccess(null);
     router.replace("/owner/login");
     router.refresh();
   }
@@ -395,7 +456,7 @@ export default function OwnerDashboardClient({
 
           {access && (
             <div className="mt-5 rounded-xl border bg-[#faf8f5] p-4">
-              <p className="mb-2 text-sm font-semibold">Customer access details · copy now</p>
+              <p className="mb-2 text-sm font-semibold">Customer access details</p>
               <p className="text-xs text-[#827a73]">Selection link</p>
               <div className="mt-1 flex gap-2">
                 <code className="min-w-0 flex-1 break-all rounded bg-white p-2 text-xs">
@@ -412,7 +473,7 @@ export default function OwnerDashboardClient({
                   <Clipboard size={15} />
                 </button>
               </div>
-              <p className="mt-3 text-xs text-[#827a73]">One-time access token</p>
+              <p className="mt-3 text-xs text-[#827a73]">Private access code</p>
               <div className="mt-1 flex gap-2">
                 <code className="min-w-0 flex-1 break-all rounded bg-white p-2 text-xs">
                   {access.token}
@@ -427,7 +488,7 @@ export default function OwnerDashboardClient({
                 </button>
               </div>
               <p className="mt-2 text-xs text-[#9a765c]">
-                Save this token securely; it cannot be retrieved later.
+                Saved in this browser tab, including after refresh. If it is unavailable, generate a new code; the previous code will stop working.
               </p>
             </div>
           )}
@@ -518,6 +579,15 @@ export default function OwnerDashboardClient({
                     >
                       <ExternalLink size={14} /> Customer page
                     </a>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => showSessionAccessCode(session.session_id)}
+                      className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs disabled:opacity-60"
+                    >
+                      <Clipboard size={13} />
+                      Access code
+                    </button>
                     {session.status === "submitted" && !session.export && (
                       <button
                         type="button"

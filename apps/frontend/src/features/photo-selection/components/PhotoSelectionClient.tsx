@@ -80,8 +80,13 @@ export default function PhotoSelectionClient({ sessionId }: Props) {
   }, [sessionUrl]);
 
   const loadPhotos = useCallback(
-    async (pageNumber: number) => {
-      const response = await fetch(`${photosUrl}?page=${pageNumber}`, {
+    async (pageNumber: number, filterMode: GalleryFilter = "all") => {
+      const params = new URLSearchParams({ page: String(pageNumber) });
+      if (filterMode === "selected") {
+        params.set("filter", "selected");
+      }
+
+      const response = await fetch(`${photosUrl}?${params.toString()}`, {
         cache: "no-store",
       });
 
@@ -286,11 +291,30 @@ export default function PhotoSelectionClient({ sessionId }: Props) {
     setError("");
 
     try {
-      await loadPhotos(nextPage);
+      await loadPhotos(nextPage, filter);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load this page.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function changeFilter(nextFilter: GalleryFilter) {
+    if (nextFilter === filter) return;
+
+    setLoading(true);
+    setError("");
+    setFilter(nextFilter);
+
+    try {
+      await loadPhotos(1, nextFilter);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to load selected photographs.",
       );
     } finally {
       setLoading(false);
@@ -567,7 +591,7 @@ export default function PhotoSelectionClient({ sessionId }: Props) {
             <div className="flex rounded-xl border border-[#e6ded2] bg-white p-1">
               <button
                 type="button"
-                onClick={() => setFilter("all")}
+                onClick={() => void changeFilter("all")}
                 className={`rounded-lg px-4 py-2 text-xs transition ${filter === "all"
                   ? "bg-[#302b25] text-white"
                   : "text-[#82796d] hover:bg-[#f7f3ec]"
@@ -577,7 +601,7 @@ export default function PhotoSelectionClient({ sessionId }: Props) {
               </button>
               <button
                 type="button"
-                onClick={() => setFilter("selected")}
+                onClick={() => void changeFilter("selected")}
                 className={`rounded-lg px-4 py-2 text-xs transition ${filter === "selected"
                   ? "bg-[#302b25] text-white"
                   : "text-[#82796d] hover:bg-[#f7f3ec]"
@@ -610,7 +634,7 @@ export default function PhotoSelectionClient({ sessionId }: Props) {
             <ImageIcon className="mx-auto text-[#b49a70]" size={34} />
             <h3 className="mt-4 font-serif text-2xl">
               {filter === "selected"
-                ? "No selected photographs here"
+                ? "No selected photographs"
                 : "No photographs found"}
             </h3>
             <p className="mt-2 text-sm text-[#938778]">
