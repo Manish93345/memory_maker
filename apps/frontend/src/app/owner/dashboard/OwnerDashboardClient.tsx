@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Clipboard,
@@ -87,30 +87,6 @@ export default function OwnerDashboardClient({
   const [checkingSessionId, setCheckingSessionId] = useState<string | null>(null);
   const [checkingExportId, setCheckingExportId] = useState<string | null>(null);
   const [access, setAccess] = useState<{ id: string; token: string } | null>(null);
-  const [accessTokens, setAccessTokens] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    const storedTokens: Record<string, string> = {};
-
-    for (const session of sessions) {
-      const token = sessionStorage.getItem(accessStorageKey(session.session_id));
-      if (token) storedTokens[session.session_id] = token;
-    }
-
-    setAccessTokens(storedTokens);
-
-    const latestSessionWithToken = sessions.find(
-      (session) => storedTokens[session.session_id],
-    );
-    if (latestSessionWithToken) {
-      setAccess((current) =>
-        current ?? {
-          id: latestSessionWithToken.session_id,
-          token: storedTokens[latestSessionWithToken.session_id],
-        },
-      );
-    }
-  }, [sessions]);
 
   async function load() {
     setLoading(true);
@@ -228,10 +204,6 @@ export default function OwnerDashboardClient({
         accessStorageKey(result.session_id),
         result.access_token,
       );
-      setAccessTokens((current) => ({
-        ...current,
-        [result.session_id]: result.access_token,
-      }));
       setAccess({ id: result.session_id, token: result.access_token });
       setNotice(
         "Session created. Its access code is saved in this browser tab and will remain available after refresh.",
@@ -264,10 +236,6 @@ export default function OwnerDashboardClient({
         accessStorageKey(result.session_id),
         result.access_token,
       );
-      setAccessTokens((current) => ({
-        ...current,
-        [result.session_id]: result.access_token,
-      }));
       setAccess({ id: result.session_id, token: result.access_token });
       setNotice(
         "A new access code was generated. The previous code is invalid; share this new code with the customer.",
@@ -284,13 +252,10 @@ export default function OwnerDashboardClient({
   }
 
   function showSessionAccessCode(sessionId: string) {
-    const token =
-      accessTokens[sessionId] ??
-      sessionStorage.getItem(accessStorageKey(sessionId));
+    const token = sessionStorage.getItem(accessStorageKey(sessionId));
 
     if (token) {
       setAccess({ id: sessionId, token });
-      setAccessTokens((current) => ({ ...current, [sessionId]: token }));
       setNotice("Saved access code loaded from this browser tab.");
       return;
     }
@@ -361,7 +326,6 @@ export default function OwnerDashboardClient({
         sessionStorage.removeItem(key);
       }
     }
-    setAccessTokens({});
     setAccess(null);
     router.replace("/owner/login");
     router.refresh();
@@ -622,9 +586,7 @@ export default function OwnerDashboardClient({
                       className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs disabled:opacity-60"
                     >
                       <Clipboard size={13} />
-                      {accessTokens[session.session_id]
-                        ? "View access code"
-                        : "Generate access code"}
+                      Access code
                     </button>
                     {session.status === "submitted" && !session.export && (
                       <button
