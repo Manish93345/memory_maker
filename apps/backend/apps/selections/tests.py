@@ -108,6 +108,47 @@ class SelectionAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["count"], 2)
 
+    def test_selected_filter_returns_selections_from_entire_gallery(self):
+        for index in range(55):
+            Photo.objects.create(
+                gallery=self.gallery,
+                original_filename=f"photo-{index:03}.jpg",
+                relative_path=f"WEDDING/photo-{index:03}.jpg",
+                file_size=1000,
+                thumbnail_drive_file_id=f"thumbnail-{index:03}",
+            )
+
+        selected_photo = Photo.objects.create(
+            gallery=self.gallery,
+            original_filename="zz-selected.jpg",
+            relative_path="WEDDING/zz-selected.jpg",
+            file_size=1000,
+            thumbnail_drive_file_id="thumbnail-zz-selected",
+        )
+        SelectedPhoto.objects.create(
+            session=self.session,
+            photo=selected_photo,
+        )
+
+        first_page = self.client.get(
+            self.session_url + "photos/?page=1"
+        )
+        selected_page = self.client.get(
+            self.session_url + "photos/?filter=selected&page=1"
+        )
+
+        self.assertEqual(first_page.status_code, status.HTTP_200_OK)
+        self.assertNotIn(
+            str(selected_photo.id),
+            [row["id"] for row in first_page.data["results"]],
+        )
+        self.assertEqual(selected_page.status_code, status.HTTP_200_OK)
+        self.assertEqual(selected_page.data["count"], 1)
+        self.assertEqual(
+            selected_page.data["results"][0]["id"],
+            str(selected_photo.id),
+        )
+
     def test_customer_can_select_photo(self):
         response = self.client.post(
             self.session_url + "photos/",
@@ -229,6 +270,60 @@ class SelectionAPITests(APITestCase):
         response = self.client.get(self.session_url)
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_admin_can_reset_session_access_code(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            f"/api/selections/{self.session.id}/access-code/",
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        new_token = response.data["access_token"]
+        self.session.refresh_from_db()
+        self.assertNotEqual(new_token, self.raw_token)
+        self.assertEqual(
+            self.session.access_token_hash,
+            hashlib.sha256(new_token.encode()).hexdigest(),
+        )
+
+        self.client.force_authenticate(user=None)
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {self.raw_token}"
+        )
+        old_token_response = self.client.get(self.session_url)
+        self.assertEqual(
+            old_token_response.status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {new_token}"
+        )
+        new_token_response = self.client.get(self.session_url)
+        self.assertEqual(
+            new_token_response.status_code,
+            status.HTTP_200_OK,
+        )
+
+    def test_non_admin_cannot_reset_session_access_code(self):
+        User = get_user_model()
+        normal_user = User.objects.create_user(
+            username="no_access_code_reset",
+            password="test-password-123",
+            is_staff=False,
+        )
+        self.client.force_authenticate(user=normal_user)
+
+        response = self.client.post(
+            f"/api/selections/{self.session.id}/access-code/",
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_admin_can_create_session(self):
         self.client.force_authenticate(user=self.admin)
