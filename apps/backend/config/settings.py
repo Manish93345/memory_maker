@@ -35,6 +35,11 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Railway's platform healthcheck uses this Host header for container probes.
+# Keep the exception exact; do not allow arbitrary hosts.
+if "healthcheck.railway.app" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append("healthcheck.railway.app")
+
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
