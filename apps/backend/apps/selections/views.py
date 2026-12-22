@@ -92,6 +92,32 @@ class SelectionSessionCreateView(APIView):
         )
 
 
+class SelectionAccessCodeResetView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, session_id):
+        with transaction.atomic():
+            session = get_object_or_404(
+                SelectionSession.objects.select_for_update(),
+                id=session_id,
+            )
+
+            if session.expires_at and session.expires_at <= timezone.now():
+                raise ValidationError("This selection session has expired.")
+
+            raw_token = secrets.token_urlsafe(32)
+            session.access_token_hash = hashlib.sha256(
+                raw_token.encode("utf-8")
+            ).hexdigest()
+            session.save(update_fields=["access_token_hash"])
+
+        return Response({
+            "session_id": str(session.id),
+            "access_token": raw_token,
+            "message": "A new access code was generated. The previous code is no longer valid.",
+        })
+
+
 class SelectionSessionDetailView(APIView):
     permission_classes = [AllowAny, HasSelectionSessionToken]
 
@@ -127,6 +153,9 @@ class SelectionPhotosView(GenericAPIView):
                 "photo_id", flat=True
             )
         )
+
+        if request.query_params.get("filter") == "selected":
+            photos = photos.filter(id__in=selected_ids)
 
         page = self.paginate_queryset(photos)
 
