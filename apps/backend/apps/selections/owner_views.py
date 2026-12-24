@@ -1,11 +1,18 @@
+from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.photos.models import Gallery
-from apps.selections.models import SelectionExportItem, SelectionSession
+from apps.selections.models import (
+    SelectionExport,
+    SelectionExportItem,
+    SelectionSession,
+)
 
 
 class OwnerGalleryListView(APIView):
@@ -168,3 +175,46 @@ class OwnerSelectionSessionDetailView(APIView):
                 ),
             }
         )
+
+
+
+class OwnerSelectionSessionReopenView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, session_id):
+        with transaction.atomic():
+            session = get_object_or_404(
+                SelectionSession.objects.select_for_update(),
+                id=session_id,
+            )
+
+            if session.status != SelectionSession.Status.SUBMITTED:
+                raise ValidationError(
+                    "Only submitted selection sessions can be reopened."
+                )
+
+            if session.expires_at and session.expires_at <= timezone.now():
+                raise ValidationError(
+                    "This selection session has expired and cannot be reopened."
+                )
+
+            if SelectionExport.objects.filter(session=session).exists():
+                raise ValidationError(
+                    "This selection cannot be reopened because an export has already been prepared."
+                )
+
+            session.status = SelectionSession.Status.DRAFT
+            session.submitted_at = None
+            session.save(update_fields=["status", "submitted_at"])
+
+            selected_count = session.selected_photos.count()
+
+        return Response({
+            "session_id": str(session.id),
+            "status": session.status,
+            "selected_count": selected_count,
+            "submitted_at": None,
+            "message": (
+                "Selection reopened. Existing selected photos have been preserved."
+            ),
+        })

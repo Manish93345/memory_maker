@@ -1547,3 +1547,187 @@ class OwnerOperationsListAPITests(APITestCase):
                     response.status_code,
                     status.HTTP_403_FORBIDDEN,
                 )
+
+
+class OwnerSelectionSessionReopenAPITests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_user(
+            username="selection_reopen_admin",
+            password="test-password-123",
+            is_staff=True,
+        )
+        self.normal_user = User.objects.create_user(
+            username="selection_reopen_customer",
+            password="test-password-123",
+            is_staff=False,
+        )
+
+        project = Project.objects.create(
+            project_code="REOPEN-001",
+            project_name="Selection Reopen Test",
+        )
+        self.gallery = Gallery.objects.create(
+            project=project,
+            name="Reopen Test Gallery",
+        )
+        self.selected_photo = Photo.objects.create(
+            gallery=self.gallery,
+            original_filename="already-selected.jpg",
+            relative_path="already-selected.jpg",
+            file_size=1000,
+            thumbnail_drive_file_id="thumbnail-selected",
+        )
+        self.additional_photo = Photo.objects.create(
+            gallery=self.gallery,
+            original_filename="additional.jpg",
+            relative_path="additional.jpg",
+            file_size=1000,
+            thumbnail_drive_file_id="thumbnail-additional",
+        )
+
+        self.raw_token = secrets.token_urlsafe(32)
+        self.session = SelectionSession.objects.create(
+            gallery=self.gallery,
+            selection_limit=10,
+            access_token_hash=hashlib.sha256(
+                self.raw_token.encode()
+            ).hexdigest(),
+            status=SelectionSession.Status.SUBMITTED,
+            submitted_at=timezone.now(),
+            expires_at=timezone.now() + timedelta(days=7),
+        )
+        SelectedPhoto.objects.create(
+            session=self.session,
+            photo=self.selected_photo,
+        )
+        self.url = (
+            f"/api/owner/selections/{self.session.id}/reopen/"
+        )
+
+    def test_admin_can_reopen_and_customer_can_continue_existing_selection(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(self.url, {}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["status"], SelectionSession.Status.DRAFT)
+        self.assertEqual(response.data["selected_count"], 1)
+        self.assertIsNone(response.data["submitted_at"])
+
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.status, SelectionSession.Status.DRAFT)
+        self.assertIsNone(self.session.submitted_at)
+        self.assertTrue(
+            SelectedPhoto.objects.filter(
+                session=self.session,
+                photo=self.selected_photo,
+            ).exists()
+        )
+
+        self.client.force_authenticate(user=None)
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {self.raw_token}"
+        )
+        customer_response = self.client.post(
+            f"/api/selections/{self.session.id}/photos/",
+            {"photo_id": str(self.additional_photo.id)},
+            format="json",
+        )
+
+        self.assertEqual(
+            customer_response.status_code,
+            status.HTTP_201_CREATED,
+        )
+        self.assertEqual(
+            customer_response.data["selected_count"],
+            2,
+        )
+
+    def test_non_admin_cannot_reopen_selection(self):
+        self.client.force_authenticate(user=self.normal_user)
+
+        response = self.client.post(self.url, {}, format="json")
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.session.refresh_from_db()
+        self.assertEqual(
+            self.session.status,
+            SelectionSession.Status.SUBMITTED,
+        )
+
+    def test_unauthenticated_user_cannot_reopen_selection(self):
+        response = self.client.post(self.url, {}, format="json")
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.session.refresh_from_db()
+        self.assertEqual(
+            self.session.status,
+            SelectionSession.Status.SUBMITTED,
+        )
+
+    def test_session_cannot_be_reopened_after_export_is_prepared(self):
+        SelectionExport.objects.create(
+            session=self.session,
+            destination_folder_id="prepared-export-destination",
+            status=SelectionExport.Status.PENDING,
+            total_photos=1,
+        )
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(self.url, {}, format="json")
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertIn(
+            "export has already been prepared",
+            str(response.data).lower(),
+        )
+        self.session.refresh_from_db()
+        self.assertEqual(
+            self.session.status,
+            SelectionSession.Status.SUBMITTED,
+        )
+
+    def test_expired_session_cannot_be_reopened(self):
+        self.session.expires_at = timezone.now() - timedelta(minutes=1)
+        self.session.save(update_fields=["expires_at"])
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(self.url, {}, format="json")
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.session.refresh_from_db()
+        self.assertEqual(
+            self.session.status,
+            SelectionSession.Status.SUBMITTED,
+        )
+
+    def test_draft_session_cannot_be_reopened(self):
+        self.session.status = SelectionSession.Status.DRAFT
+        self.session.submitted_at = None
+        self.session.save(update_fields=["status", "submitted_at"])
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(self.url, {}, format="json")
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.session.refresh_from_db()
+        self.assertEqual(
+            self.session.status,
+            SelectionSession.Status.DRAFT,
+        )

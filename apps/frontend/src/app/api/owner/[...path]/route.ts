@@ -45,6 +45,15 @@ function target(parts: string[], method: string): string | null {
     return `selections/${parts[1]}/access-code/`;
   }
   if (
+    parts.length === 3 &&
+    parts[0] === "selections" &&
+    UUID.test(parts[1]) &&
+    parts[2] === "reopen" &&
+    method === "POST"
+  ) {
+    return `owner/selections/${parts[1]}/reopen/`;
+  }
+  if (
     parts.length === 2 &&
     parts[0] === "exports" &&
     UUID.test(parts[1]) &&
