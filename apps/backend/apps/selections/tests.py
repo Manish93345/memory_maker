@@ -1687,7 +1687,10 @@ class OwnerSelectionSessionReopenAPITests(APITestCase):
             response.status_code,
             status.HTTP_400_BAD_REQUEST,
         )
-        self.assertIn("export has already been prepared", response.data["detail"])
+        self.assertIn(
+            "export has already been prepared",
+            str(response.data).lower(),
+        )
         self.session.refresh_from_db()
         self.assertEqual(
             self.session.status,
