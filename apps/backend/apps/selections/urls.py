@@ -3,6 +3,7 @@ from apps.selections.owner_views import (
     OwnerGalleryListView,
     OwnerSelectionSessionListView,
     OwnerSelectionSessionDetailView,
+    OwnerSelectionSessionReopenView,
 )
 from apps.selections.views import (
     SelectionSessionCreateView, SelectionAccessCodeResetView, SelectionSessionDetailView, SelectionPhotosView,
@@ -13,6 +14,7 @@ urlpatterns = [
     path("owner/galleries/", OwnerGalleryListView.as_view(), name="owner-gallery-list"),
     path("owner/selections/", OwnerSelectionSessionListView.as_view(), name="owner-selection-list"),
     path("owner/selections/<uuid:session_id>/", OwnerSelectionSessionDetailView.as_view(), name="owner-selection-detail"),
+    path("owner/selections/<uuid:session_id>/reopen/", OwnerSelectionSessionReopenView.as_view(), name="owner-selection-reopen"),
     path("selections/", SelectionSessionCreateView.as_view(), name="selection-create"),
     path("selections/<uuid:session_id>/access-code/", SelectionAccessCodeResetView.as_view(), name="selection-access-code-reset"),
     path("selections/<uuid:session_id>/", SelectionSessionDetailView.as_view(), name="selection-detail"),
