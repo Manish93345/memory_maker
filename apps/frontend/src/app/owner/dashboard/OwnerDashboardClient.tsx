@@ -106,6 +106,59 @@ export default function OwnerDashboardClient({
     }
   }
 
+  async function reopenSelection(sessionId: string) {
+    const confirmed = window.confirm(
+      "Reopen this submitted selection? Existing selected photos will stay selected. The customer can add or remove photos and submit again. Reopening is only available before an export is prepared.",
+    );
+    if (!confirmed) return;
+
+    const feedbackKey = `session:${sessionId}`;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setActionFeedback((current) => ({
+      ...current,
+      [feedbackKey]: "Reopening selection…",
+    }));
+
+    try {
+      const result = await api<{
+        session_id: string;
+        status: string;
+        selected_count: number;
+        message: string;
+      }>(`selections/${sessionId}/reopen`, {
+        method: "POST",
+        body: "{}",
+      });
+
+      setSessions((current) =>
+        current.map((session) =>
+          session.session_id === sessionId
+            ? {
+                ...session,
+                status: result.status,
+                selected_count: result.selected_count,
+              }
+            : session,
+        ),
+      );
+      setActionFeedback((current) => ({
+        ...current,
+        [feedbackKey]: result.message,
+      }));
+    } catch (cause) {
+      const message =
+        cause instanceof Error ? cause.message : "Could not reopen selection.";
+      setActionFeedback((current) => ({
+        ...current,
+        [feedbackKey]: `Selection reopen failed: ${message}`,
+      }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function checkSession(sessionId: string) {
     const feedbackKey = `session:${sessionId}`;
     setBusy(true);
@@ -588,6 +641,21 @@ export default function OwnerDashboardClient({
                       <Clipboard size={13} />
                       Access code
                     </button>
+                    {session.status === "submitted" && !session.export && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void reopenSelection(session.session_id)}
+                        className="inline-flex items-center gap-2 rounded-lg border border-[#9a765c] px-3 py-2 text-xs font-semibold text-[#76563f] transition hover:bg-[#faf8f5] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <RefreshCw size={13} /> Reopen selection
+                      </button>
+                    )}
+                    {session.status === "submitted" && session.export && (
+                      <span className="self-center text-xs text-[#827a73]">
+                        Reopening is unavailable after export preparation.
+                      </span>
+                    )}
                     {session.status === "submitted" && !session.export && (
                       <button
                         type="button"
