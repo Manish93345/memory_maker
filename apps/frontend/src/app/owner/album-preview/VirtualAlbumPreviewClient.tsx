@@ -37,7 +37,7 @@ export default function VirtualAlbumPreviewClient() {
 
   const bookRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
-  const flipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flipTimer = useRef<number | null>(null);
 
   const totalPages = Math.min(
     500,
