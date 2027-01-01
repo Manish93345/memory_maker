@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BookOpen,
   Clipboard,
   ExternalLink,
   Images,
@@ -397,7 +398,13 @@ export default function OwnerDashboardClient({
               Create private selection links and manage exports.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/owner/album-preview"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#806047]/30 bg-white px-4 py-2 text-sm text-[#76563f] transition hover:bg-[#faf8f5]"
+            >
+              <BookOpen size={16} /> Virtual album beta
+            </a>
             <button
               onClick={() => {
                 setLoading(true);
