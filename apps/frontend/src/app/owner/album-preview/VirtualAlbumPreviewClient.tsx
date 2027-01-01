@@ -132,7 +132,7 @@ export default function VirtualAlbumPreviewClient() {
   function openAlbum() {
     setIsOpen(true);
     if (totalPages > 1) {
-      setCurrentPage(2);
+      flipTo(2, "next");
     }
   }
 
@@ -374,6 +374,15 @@ export default function VirtualAlbumPreviewClient() {
                     className="absolute inset-0 h-full w-full border-0 bg-white"
                     referrerPolicy="no-referrer"
                   />
+
+                  {isOpen && (
+                    <div
+                      className="absolute inset-0 z-10 touch-pan-y bg-transparent"
+                      onTouchStart={onTouchStart}
+                      onTouchEnd={onTouchEnd}
+                      aria-label="Swipe left or right to turn album pages"
+                    />
+                  )}
 
                   {flippingTo !== null && (
                     <div
