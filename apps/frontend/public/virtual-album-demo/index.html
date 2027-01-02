@@ -176,25 +176,31 @@ async function decodeGzipText(path) {
   const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
   return await new Response(stream).text();
 }
-async function decodeGzipBlob(path, mimeType) {
-  const response = await fetch(assetBase + path, { cache: "no-store" });
-  if (!response.ok) throw new Error("Could not load " + path + " (HTTP " + response.status + ").");
-  const compressed = decodeBase64(await response.text());
-  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return await new Response(stream).blob().then((blob) => new Blob([blob], { type: mimeType }));
+async function fetchBase64Parts(paths) {
+  const parts = await Promise.all(paths.map(async (path) => {
+    const response = await fetch(assetBase + path, { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not load " + path + " (HTTP " + response.status + ").");
+    return (await response.text()).trim();
+  }));
+  return parts.join("");
 }
-async function decodeWebp(path) {
-  const response = await fetch(assetBase + path, { cache: "no-store" });
-  if (!response.ok) throw new Error("Could not load the Memory Maker logo (HTTP " + response.status + ").");
-  const bytes = decodeBase64(await response.text());
+async function decodeGzipBlobParts(paths, mimeType) {
+  const compressed = decodeBase64(await fetchBase64Parts(paths));
+  if (!("DecompressionStream" in window)) throw new Error("This browser does not support compressed demo assets. Please use an up-to-date Chrome, Edge or Safari browser.");
+  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const blob = await new Response(stream).blob();
+  return new Blob([blob], { type: mimeType });
+}
+async function decodeWebpParts(paths) {
+  const bytes = decodeBase64(await fetchBase64Parts(paths));
   return URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
 }
 try {
   const [css, js, pdfBlob, logoUrl] = await Promise.all([
     decodeGzipText("styles.css.gz.b64"),
     decodeGzipText("app.js.gz.b64"),
-    decodeGzipBlob("sample_26_page_format_test.pdf.gz.b64", "application/pdf"),
-    decodeWebp("memory-maker-logo-dark.webp.b64"),
+    decodeGzipBlobParts(["sample-pdf-01.b64", "sample-pdf-02.b64", "sample-pdf-03.b64"], "application/pdf"),
+    decodeWebpParts(["memory-logo-01.b64", "memory-logo-02.b64", "memory-logo-03.b64", "memory-logo-04.b64", "memory-logo-05.b64", "memory-logo-06.b64"]),
   ]);
   const style = document.createElement("style");
   style.textContent = css;
