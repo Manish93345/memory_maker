@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100f0c">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Memory Maker — Virtual Wedding Album Demo</title>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Memory Maker HD Videography">
+      <img class="brand-logo" src="" alt="Memory Maker HD Videography">
+      <span class="brand-caption">VIRTUAL ALBUM · MEMORY MAKER</span>
+    </a>
+    <div class="topbar-right">
+      <span class="local-pill"><i aria-hidden="true"></i> PUBLIC DEMO · SAMPLE DATA</span>
+      <span class="version">DEMO BUILD 1.0</span>
+    </div>
+  </header>
+
+  <main id="top" class="app-shell">
+    <section class="intro">
+      <p class="eyebrow">A new way to relive the day</p>
+      <h1>Memories, <em>page by page.</em></h1>
+      <p class="intro-copy">
+        A public interactive demonstration using synthetic sample pages. You can also choose a PDF from this device for a private local preview; custom PDFs are never uploaded or included in the share link.
+      </p>
+    </section>
+
+    <section id="uploadPanel" class="upload-panel">
+      <div class="upload-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"></path><path d="M14 3v6h5M9 13h7M9 17h7"></path></svg>
+      </div>
+      <div class="upload-copy">
+        <p class="eyebrow">Your private preview</p>
+        <h2>Choose an album PDF</h2>
+        <p>The 26-page sample opens automatically. To inspect your own PDF, choose it from this device; it stays in this browser only.</p>
+      </div>
+
+      <div id="dropZone" class="drop-zone" role="group" aria-label="Choose a wedding album PDF">
+        <span class="drop-icon" aria-hidden="true">↑</span>
+        <button id="browsePdfBtn" class="browse-button" type="button">Browse PDF</button>
+        <small>or drag and drop it here</small>
+        <input id="pdfInput" class="file-input-visually-hidden" type="file" accept="application/pdf,.pdf" aria-label="Choose PDF file">
+      </div>
+
+      <div class="upload-actions">
+        <div class="sample-buttons">
+          <button id="sampleBtn" class="button button-gold" type="button">Reload sample demo</button>
+          <button id="sample26Btn" class="button button-quiet" type="button">Open print-format sample · 50 leaves</button>
+        </div>
+        <span class="spec-note">PDF only · Up to 150 MB · Up to 80 pages in this public demo</span>
+      </div>
+
+      <div id="loadProgress" class="progress-wrap" hidden>
+        <div class="progress-heading">
+          <span id="progressLabel">Preparing album…</span>
+          <span id="progressValue">0%</span>
+        </div>
+        <div class="progress-track"><span id="progressBar"></span></div>
+      </div>
+
+      <p id="uploadError" class="error-message" role="alert" hidden></p>
+
+      <section id="dimensionReportPanel" class="dimension-report" hidden>
+        <div class="dimension-report-heading">
+          <div>
+            <p class="eyebrow">PDF diagnostics</p>
+            <h3>Page size report</h3>
+            <p>Exact displayed page dimensions, including the first and last page.</p>
+          </div>
+          <div class="dimension-report-actions">
+            <button id="copyDimensionReportBtn" class="button button-quiet" type="button">Copy report</button>
+            <button id="downloadDimensionReportBtn" class="button button-quiet" type="button">Download .txt</button>
+          </div>
+        </div>
+        <pre id="dimensionReportText" class="dimension-report-text"></pre>
+        <p class="dimension-report-tip">Share this report when an album page size is unsupported. The original PDF is not changed.</p>
+      </section>
+    </section>
+
+    <section id="viewerPanel" class="viewer-panel" hidden>
+      <div class="viewer-heading">
+        <div class="viewer-title-block">
+          <h2 id="albumTitle">Wedding Album</h2>
+          <p id="fileMeta" class="file-meta"></p>
+        </div>
+        <div class="viewer-actions">
+          <button id="changePdfBtn" class="button button-quiet" type="button">Change PDF</button>
+          <button id="fullscreenBtn" class="icon-button" type="button" aria-label="Enter fullscreen">⛶</button>
+        </div>
+      </div>
+
+      <section id="bookStage" class="book-stage">
+        <div class="stage-topline">
+          <span>MEMORY MAKER · PUBLIC DEMO</span>
+          <span id="stagePageLabel" class="stage-page">FRONT COVER · SINGLE PAGE</span>
+        </div>
+        <div class="stage-toolbar">
+          <span id="layoutModeLabel" class="layout-mode-label">DESKTOP · TWO-PAGE SPREAD</span>
+          <div class="stage-toolbar-actions">
+            <div class="zoom-controls" role="group" aria-label="Album zoom controls">
+              <button id="zoomOutBtn" class="mini-control" type="button" aria-label="Zoom out" disabled>−</button>
+              <span id="zoomLabel" class="zoom-label">100%</span>
+              <button id="zoomInBtn" class="mini-control" type="button" aria-label="Zoom in">+</button>
+              <button id="zoomResetBtn" class="mini-control zoom-fit" type="button" aria-label="Reset zoom">FIT</button>
+            </div>
+            <button id="whatsappShareBtn" class="share-placeholder" type="button" title="Share the public synthetic demo link">Share demo on WhatsApp</button>
+          </div>
+        </div>
+        <div id="zoomViewport" class="zoom-viewport">
+          <div id="bookMount" class="book-mount">
+            <div id="book" class="book"></div>
+          </div>
+        </div>
+        <nav class="book-controls" aria-label="Album page controls">
+          <button id="prevBtn" class="control-button" type="button" disabled aria-label="Previous page">
+            <span aria-hidden="true">‹</span><small>PREVIOUS</small>
+          </button>
+          <div class="page-indicator" aria-live="polite">
+            <strong id="pageCount">Cover · PDF 1</strong>
+            <span id="pageHint">Open the album to see the first inside spread</span>
+          </div>
+          <button id="nextBtn" class="control-button control-next" type="button" aria-label="Next page">
+            <small>OPEN ALBUM</small><span aria-hidden="true">›</span>
+          </button>
+        </nav>
+      </section>
+      <p id="viewerError" class="error-message" role="alert" hidden></p>
+
+      <div class="viewer-footer">
+        <span><b>Public sample</b> Demo data only</span>
+        <span><b>Desktop</b> two-page spread</span>
+        <span><b>Mobile</b> single-page portrait · two-page landscape</span>
+      </div>
+    </section>
+
+    <section class="notes-grid" aria-label="Prototype details">
+      <article class="note-card">
+        <span class="note-number">01 · PRINT FORMAT</span>
+        <h3>Designed for 12 × 18 albums</h3>
+        <p>Single-page covers and double-width inside spreads are detected from the PDF page dimensions.</p>
+      </article>
+      <article class="note-card">
+        <span class="note-number">02 · PAGE TURN</span>
+        <h3>Open and flip</h3>
+        <p>Use the page corners, previous/next controls, keyboard arrows or touch gestures.</p>
+      </article>
+      <article class="note-card">
+        <span class="note-number">03 · PRIVATE PREVIEW</span>
+        <h3>No upload required</h3>
+        <p>PDF pages are rendered locally in your browser. This demo does not connect to Memory Maker services.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>MEMORY MAKER · VIRTUAL ALBUM DEMO</span>
+    <span>SYNTHETIC DEMO · CUSTOM PDFS STAY ON YOUR DEVICE</span>
+  </footer>
+
+  <script type="module">
+const assetBase = "./";
+const decodeBase64 = (value) => Uint8Array.from(atob(value.trim()), (char) => char.charCodeAt(0));
+async function decodeGzipText(path) {
+  const response = await fetch(assetBase + path, { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load " + path + " (HTTP " + response.status + ").");
+  const compressed = decodeBase64(await response.text());
+  if (!("DecompressionStream" in window)) throw new Error("This browser does not support the compressed demo assets. Please use an up-to-date Chrome, Edge or Safari browser.");
+  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(stream).text();
+}
+async function fetchBase64Parts(paths) {
+  const parts = await Promise.all(paths.map(async (path) => {
+    const response = await fetch(assetBase + path, { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not load " + path + " (HTTP " + response.status + ").");
+    return (await response.text()).trim();
+  }));
+  return parts.join("");
+}
+async function decodeGzipBlobParts(paths, mimeType) {
+  const compressed = decodeBase64(await fetchBase64Parts(paths));
+  if (!("DecompressionStream" in window)) throw new Error("This browser does not support compressed demo assets. Please use an up-to-date Chrome, Edge or Safari browser.");
+  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const blob = await new Response(stream).blob();
+  return new Blob([blob], { type: mimeType });
+}
+async function decodeWebpParts(paths) {
+  const bytes = decodeBase64(await fetchBase64Parts(paths));
+  return URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
+}
+try {
+  const [css, js, pdfBlob, logoUrl] = await Promise.all([
+    decodeGzipText("styles.css.gz.b64"),
+    decodeGzipText("app.js.gz.b64"),
+    decodeGzipBlobParts(["sample-pdf-01.b64", "sample-pdf-02.b64", "sample-pdf-03.b64"], "application/pdf"),
+    decodeWebpParts(["memory-logo-01.b64", "memory-logo-02.b64", "memory-logo-03.b64", "memory-logo-04.b64", "memory-logo-05.b64", "memory-logo-06.b64"]),
+  ]);
+  const style = document.createElement("style");
+  style.textContent = css;
+  document.head.appendChild(style);
+  const logo = document.querySelector(".brand-logo");
+  if (logo) logo.src = logoUrl;
+  window.MM_SAMPLE_PDF_URL = URL.createObjectURL(pdfBlob);
+  window.MM_SHARE_URL = window.location.origin + "/virtual-album";
+  const appUrl = URL.createObjectURL(new Blob([js], { type: "text/javascript" }));
+  await import(appUrl);
+  window.dispatchEvent(new Event("mm-demo-ready"));
+} catch (error) {
+  console.error("[Memory Maker demo] Startup failed:", error);
+  const target = document.getElementById("uploadError");
+  if (target) {
+    target.hidden = false;
+    target.textContent = error instanceof Error ? error.message : "The demo could not start. Refresh the page or try an updated browser.";
+  }
+}
+</script>
+</body>
+</html>
